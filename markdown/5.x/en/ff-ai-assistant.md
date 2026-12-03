@@ -51,7 +51,7 @@ This ensures the rule is available before the elements render and keeps componen
 
 `ff-ai-assistant` provides the complete chat interface.
 Use exactly one instance per page.
-Its internal HTML structure is managed by the component and cannot be customized directly; use CSS to adapt its appearance.
+You can customize its markup with custom templates and adapt its appearance with CSS.
 
 `ff-ai-assistant-launcher` renders a button that opens the chat window.
 You can add any number of launchers and place them wherever an entry point is needed—for example, as a floating button or inside a suggestion popup.
@@ -218,6 +218,84 @@ ff-ai-assistant[opened] {
 
 For a quick start, use the complete example stylesheet at the end of this guide.
 It includes the required visibility rules, can be copied as-is, and provides a starting point for adapting the Assistant to your storefront.
+
+
+### Custom templates
+
+The `ff-ai-assistant` component is fully functional with its default templates.
+Custom templates replace specific content, not the component’s overall structure.
+Specify only the templates you want to override.
+
+For template syntax and helpers, see [Template engine](/documentation/5.x/template-engine).
+The `$` helper formats prices; see [Formatting and localization](/documentation/5.x/formatting).
+
+
+#### Declaring templates
+
+Place custom templates directly inside `ff-ai-assistant`.
+Each template’s role identifies which part of the component it customizes.
+These are template roles, not native Web Component slots.
+Supported formats are checked in this order; the first match wins:
+
+1. `<template data-role="…">` (recommended).
+2. `<script type="text/ff-compat-template" data-role="…">`.
+3. An element with `data-compat-template-role="…"` containing the template markup in an HTML comment.
+
+- **Defaults:** Roles without a custom template use the default.
+- **Empty templates:** An empty template renders no content for its role.
+  For `close` and `send`, only the button’s contents are removed; the button itself and its click handler remain.
+- **Initialization:** Templates are read when the component is first connected, then removed from the DOM.
+- **Duplicates:** If multiple templates match a role, only the first is used, without a warning.
+
+The example below reproduces the default templates for all supported roles.
+It produces the same output as leaving `ff-ai-assistant` without any custom templates.
+
+```html
+<ff-ai-assistant unresolved>
+    <!-- Header -->
+    <template data-role="assistantIcon">{{{icon}}}</template>
+    <template data-role="title"><span>{{title}}</span></template>
+    <template data-role="close">{{{icon}}}</template>
+
+    <!-- Body -->
+    <template data-role="product">
+        <a href="{{lookup record fieldRoles.deeplink}}">
+            <img src="{{lookup record fieldRoles.imageUrl}}">
+            <div class="ffw-assistant-product-info">
+                <div class="ffw-assistant-brand">{{lookup record fieldRoles.brand}}</div>
+                <div class="ffw-assistant-title">{{lookup record fieldRoles.productName}}</div>
+                <div class="ffw-assistant-price">{{$ (lookup record fieldRoles.price)}}</div>
+            </div>
+        </a>
+        <div class="ffw-assistant-summary">{{summary}}</div>
+    </template>
+
+    <!-- Footer -->
+    <template data-role="send">{{{icon}}}</template>
+</ff-ai-assistant>
+```
+
+
+#### Roles
+
+| Role | Available data | Notes |
+| --- | --- | --- |
+| `assistantIcon` | `icon` (default SVG) | Use `{{{icon}}}` with triple curly braces to render the SVG. |
+| `title` | `title` (localized string) | Include `{{title}}` to retain updates through `setStrings`. |
+| `close` | `icon` (default SVG) | Use `{{{icon}}}` with triple curly braces to render the SVG. |
+| `product` | `record`, `summary`, `fieldRoles` | See data details below. |
+| `send` | `icon` (default SVG) | Use `{{{icon}}}` with triple curly braces to render the SVG. |
+
+> **Product links:** A custom `product` template must contain an `<a>` element with an `href` pointing to the product for the card to be clickable and tracked.
+
+The `product` template receives:
+
+- `record`: The product’s field values, keyed by the shop’s field names—for example, `{{record.Title}}`, `{{$ record.Price}}`, and `{{record.Deeplink}}`.
+- `summary`: The AI-generated text about the product.
+  Always use double curly braces (`{{summary}}`) to escape HTML and help prevent cross-site scripting (XSS).
+  Do not use triple curly braces.
+- `fieldRoles`: The configured field roles.
+  Use these to keep templates independent of the shop’s field names, as in the default template: `{{lookup record fieldRoles.brand}}`.
 
 
 ## `ff-ai-assistant-launcher`
@@ -433,6 +511,7 @@ ff-ai-assistant .ffw-assistant-header .ffw-assistant-icon {
     align-items: center;
     background-color: var(--color-foreground);
     border-radius: 9999px;
+    color: var(--color-background);
     display: flex;
     height: calc(var(--spacing) * 7);
     justify-content: center;
