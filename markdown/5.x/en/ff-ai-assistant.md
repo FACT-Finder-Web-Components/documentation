@@ -334,24 +334,88 @@ To connect a launcher to a search box, set its `for` attribute to the `id` of th
 ```
 
 
+### Query sync
+
+Query sync lets you display the search box’s current value on the launcher button, updating in real time as the shopper types.
+For example, while they type “t-shir”, the button could display “Ask Assistant for ‘t-shir’”.
+
+Displaying the query requires a custom template containing `{{query}}`; the default template does not display it.
+See **Custom template** below for details.
+
+Changing `for` automatically updates `{{query}}` to the last query dispatched for that ID, which may be empty.
+
+
+#### With `ff-searchbox`
+
+Query synchronization with `ff-searchbox` requires no JavaScript.
+Give the search box an `id` and reference it in the launcher’s `for` attribute:
+
+```html
+<ff-searchbox id="main-search" unresolved>
+    <!-- Search box content -->
+</ff-searchbox>
+
+<ff-ai-assistant-launcher for="main-search" unresolved>
+    Ask Assistant {{query}}
+</ff-ai-assistant-launcher>
+```
+
+
+#### With other search boxes
+
+For other input elements, call `factfinder.notifications.dispatchSearchboxQuery(searchboxId, query)` whenever the query changes.
+Use the ID of the dispatching search box.
+`searchboxId` must be a non-empty string.
+`query` must be a string (including an empty string) or `undefined`.
+The function throws if either parameter is invalid.
+
+```javascript
+searchInput.addEventListener(`input`, () => factfinder.notifications.dispatchSearchboxQuery(searchInput.id, searchInput.value));
+```
+
+Also dispatch the query after setting the input’s value programmatically, since this does not fire an `input` event:
+
+```javascript
+searchInput.value = `running shoes`;
+factfinder.notifications.dispatchSearchboxQuery(searchInput.id, searchInput.value);
+```
+
+Queries are dispatched by `ff-searchbox` or your own code, independently of any launchers.
+A launcher added later receives the last query dispatched for its `for` ID.
+
+
 ### Custom template
 
 You can define a custom HTML template for a launcher.
-The markup can be structured freely; the only requirement is that it contains a `button` element.
+The component renders its own `<button type="button">`; the template defines only its content.
+Do not include a `<button>` element in the template.
 Leave the `ff-ai-assistant-launcher` element empty to use the default template.
 
+Style the button with `ff-ai-assistant-launcher button`.
+Custom attributes such as `class`, `id`, and `aria-*` cannot be added to the generated button.
+
 To include the default icon, use the optional `{{{icon}}}` data binding.
-Keep all three opening and closing braces; the binding renders an SVG icon.
+Keep all three opening and closing braces; the binding renders the sparkles SVG icon as raw HTML.
 
 The examples below reproduce the default templates for both launcher modes: the first applies when `for` is absent, and the second when `for` is present.
 
 ```html
 <ff-ai-assistant-launcher unresolved>
-    <button>{{{icon}}}AI Assistant</button>
+    {{{icon}}}AI Assistant
 </ff-ai-assistant-launcher>
 
 <ff-ai-assistant-launcher for="search-box" unresolved>
-    <button>{{{icon}}}Open in Assistant</button>
+    {{{icon}}}Open in Assistant
+</ff-ai-assistant-launcher>
+```
+
+The `{{query}}` binding provides the current query of the search box linked through `for`, HTML-escaped.
+Set up **Query sync** as described above to keep it up to date.
+Use `{{#if query}}…{{else}}…{{/if}}` to provide fallback content when the query is empty:
+
+```html
+<ff-ai-assistant-launcher for="search-box" unresolved>
+    {{{icon}}}{{#if query}}Ask about {{query}}{{else}}Open in Assistant{{/if}}
 </ff-ai-assistant-launcher>
 ```
 
